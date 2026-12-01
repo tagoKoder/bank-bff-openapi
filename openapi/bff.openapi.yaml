@@ -1494,7 +1494,16 @@ paths:
         action: onboarding.kyc.confirm
         route_template: /api/v1/onboarding/kyc/confirm
         critical: true
-      parameters: []
+      parameters:
+        - in: header
+          name: X-Registration-Otp
+          required: true
+          schema:
+            type: string
+            pattern: '^[0-9]{6}$'
+            minLength: 6
+            maxLength: 6
+          description: Código OTP enviado al correo del solicitante
       requestBody:
         required: true
         content:
