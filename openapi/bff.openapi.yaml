@@ -286,7 +286,7 @@ components:
 
     RegistrationState:
       type: string
-      enum: [started, contact_verified, consented, activated, rejected, unspecified]
+      enum: [started, contact_verified, kyc_confirmed, consented, activated, rejected, unspecified]
 
     KycDocType:
       type: string
@@ -401,6 +401,29 @@ components:
         content_type:
           type: string
           nullable: true
+
+    VerifyEmailRequest:
+      type: object
+      required: [registration_id, otp_code]
+      properties:
+        registration_id:
+          type: string
+          format: uuid
+        otp_code:
+          type: string
+          pattern: '^[0-9]{6}$'
+          minLength: 6
+          maxLength: 6
+
+    VerifyEmailResponse:
+      type: object
+      required: [registration_id, verified]
+      properties:
+        registration_id:
+          type: string
+          format: uuid
+        verified:
+          type: boolean
 
     ConfirmKycRequest:
       type: object
@@ -1468,6 +1491,63 @@ paths:
           content:
             application/json:
               schema: {'$ref': '#/components/schemas/ErrorResponse'}
+
+
+  /api/v1/onboarding/email/verify:
+    post:
+      tags: [Onboarding]
+      operationId: verifyOnboardingEmail
+      summary: Verificar correo electrónico del registro
+      security: []
+      description: |
+        El BFF recupera la credencial temporal desde la cookie
+        HttpOnly ib_registration y verifica el OTP en Identity.
+        No requiere sesión OIDC bancaria.
+      x-grpc:
+        service: bank.identity.v1.OnboardingService
+        method: VerifyRegistrationEmail
+      x-audit:
+        action: onboarding.email.verify
+        route_template: /api/v1/onboarding/email/verify
+        critical: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyEmailRequest'
+      responses:
+        '200':
+          description: Correo verificado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerifyEmailResponse'
+        '400':
+          description: Código inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Credencial de registro inválida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Demasiados intentos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '502':
+          description: Error de Identity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+                
   /api/v1/onboarding/kyc/confirm:
     post:
       tags: [Onboarding]
@@ -1494,16 +1574,7 @@ paths:
         action: onboarding.kyc.confirm
         route_template: /api/v1/onboarding/kyc/confirm
         critical: true
-      parameters:
-        - in: header
-          name: X-Registration-Otp
-          required: true
-          schema:
-            type: string
-            pattern: '^[0-9]{6}$'
-            minLength: 6
-            maxLength: 6
-          description: Código OTP enviado al correo del solicitante
+      parameters: []
       requestBody:
         required: true
         content:
