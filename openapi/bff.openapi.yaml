@@ -624,10 +624,64 @@ components:
           format: int64
           description: "TTL de la sesión (segundos). Cookie rotada/extendida."
 
+    OidcAuthorizationResponse:
+      type: object
+      required:
+        - authorization_url
+      properties:
+        authorization_url:
+          type: string
+          format: uri
+          description: URL de autorización creada por Identity.
+
 paths:
   # =========================
   # AUTH
   # =========================
+
+  /api/v1/auth/oidc/prepare-registration:
+    get:
+      tags: [Auth]
+      operationId: prepareOidcRegistration
+      summary: Preparar autorización OIDC para registro
+      description: |
+        El BFF solicita a Identity una autorización OIDC con
+        state, nonce y PKCE. Devuelve una URL de autorización
+        preparada para iniciar el registro en Keycloak.
+
+        No establece una sesión bancaria ni activa cuentas.
+      security: []
+      parameters:
+        - in: query
+          name: redirect
+          required: false
+          schema:
+            type: string
+            default: /app
+      responses:
+        '200':
+          description: Autorización preparada
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OidcAuthorizationResponse'
+        '400':
+          description: Solicitud inválida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '502':
+          description: Error al preparar la autorización
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /api/v1/auth/oidc/start:
     get:
       tags: [Auth]
