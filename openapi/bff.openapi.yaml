@@ -634,6 +634,18 @@ components:
           format: uri
           description: URL de autorización creada por Identity.
 
+    LinkRegistrationIdentityResponse:
+      type: object
+      required:
+        - registration_id
+        - linked
+      properties:
+        registration_id:
+          type: string
+          format: uuid
+        linked:
+          type: boolean
+
 paths:
   # =========================
   # AUTH
@@ -1678,6 +1690,48 @@ paths:
           content:
             application/json:
               schema: {'$ref': '#/components/schemas/ErrorResponse'}
+
+
+  /api/v1/onboarding/identity/link:
+    post:
+      tags: [Onboarding]
+      operationId: linkRegistrationIdentity
+      summary: Vincular un registro KYC con la identidad autenticada
+      description: |
+        Vincula un expediente KYC confirmado con la identidad
+        de la sesión OIDC. El BFF obtiene la credencial temporal
+        de registro desde una cookie HttpOnly.
+
+        La operación no crea cuentas bancarias.
+      security:
+        - cookieAuth: []
+          csrfAuth: []
+      responses:
+        '200':
+          description: Expediente vinculado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkRegistrationIdentityResponse'
+        '401':
+          description: Sesión no autenticada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Vinculación no autorizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Estado o propietario incompatible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /api/v1/onboarding/activate:
     post:
       tags: [Onboarding]
