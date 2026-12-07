@@ -1737,7 +1737,9 @@ paths:
       tags: [Onboarding]
       operationId: activateOnboarding
       summary: Activa onboarding (crea customer + account)
-      security: []
+      security:
+        - cookieAuth: []
+          csrfAuth: []
       description: |-
         Activa un registro KYC confirmado mediante Identity.ActivateRegistration. Identity coordina la creación de customer y una cuenta inicial por el servicio interno Accounts; el bono demo se acredita una sola vez mediante Ledger. La clave HTTP de idempotencia se valida en BFF; la deduplicación durable de la operación se basa en registration_id/activation_ref y se verifica en Identity/Accounts/Ledger. No se reenvía Idempotency-Key en el mensaje Proto actual porque no contiene ese campo. El saldo proyectado puede actualizarse posteriormente.
       x-grpc:
